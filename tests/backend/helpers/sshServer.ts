@@ -11,6 +11,7 @@
 import { Server, utils, type Connection, type ParsedKey, type SFTPWrapper } from 'ssh2'
 import { createHash } from 'crypto'
 import type { AddressInfo } from 'net'
+import { generateUsableEd25519 } from './sshKeys'
 
 /**
  * How the server authenticates a password login (BL-40):
@@ -127,11 +128,7 @@ export async function startTestSshServer(
   }
   const authorized: ParsedKey[] = (options.authorizedKeys ?? []).map(parsePublicKey)
 
-  // ssh2 writes about 1 in 300 ed25519 keys that it cannot parse itself: make another.
-  let hostKey = utils.generateKeyPairSync('ed25519').private
-  while (utils.parseKey(hostKey) instanceof Error) {
-    hostKey = utils.generateKeyPairSync('ed25519').private
-  }
+  const hostKey = generateUsableEd25519().private
   const parsedHostKey = parsePublicKey(hostKey)
   const blob = parsedHostKey.getPublicSSH()
   const connections = new Set<Connection>()

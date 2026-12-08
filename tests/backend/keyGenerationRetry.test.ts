@@ -8,6 +8,7 @@ import { utils } from 'ssh2'
 import { KeyService } from '../../backend/src/services/key.service'
 import { CryptoService } from '../../backend/src/services/crypto.service'
 import { prisma } from '../../backend/src/config/db'
+import { generateUsableEd25519 } from './helpers/sshKeys'
 
 beforeAll(async () => {
   await prisma.sSHKey.deleteMany()
@@ -22,7 +23,7 @@ afterEach(() => {
 
 describe('[BL-12] generated keys that ssh2 cannot read are never stored', () => {
   it('generates again when the first key does not parse', async () => {
-    const real = utils.generateKeyPairSync('ed25519')
+    const real = generateUsableEd25519()
     const spy = vi
       .spyOn(utils, 'generateKeyPairSync')
       .mockReturnValueOnce({
@@ -41,7 +42,7 @@ describe('[BL-12] generated keys that ssh2 cannot read are never stored', () => 
   })
 
   it('also checks a passphrase-protected key with its passphrase', async () => {
-    const real = utils.generateKeyPairSync('ed25519', {
+    const real = generateUsableEd25519({
       passphrase: 'pw',
       cipher: 'aes256-ctr',
       rounds: 16
@@ -60,7 +61,7 @@ describe('[BL-12] generated keys that ssh2 cannot read are never stored', () => 
   })
 
   it('gives up with an error instead of storing an unusable key', async () => {
-    const real = utils.generateKeyPairSync('ed25519')
+    const real = generateUsableEd25519()
     vi.spyOn(utils, 'generateKeyPairSync').mockReturnValue({
       private: 'garbage',
       public: real.public
