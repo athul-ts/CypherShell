@@ -120,7 +120,11 @@ win:
   executableName: CypherShell
   icon: build/icon.ico
   forceCodeSigning: false
-  signAndEditExecutable: false
+  # BL-48: Windows builds are not code-signed (no certificate), but the executable's resources
+  # are still edited, so it carries build/icon.ico and the CypherShell name and version.
+  # `signAndEditExecutable: false` would skip both and ship Electron's icon and name.
+  # scripts/check-win-exe.cjs checks the packaged executable.
+  signExecutable: false
   target:
     - target: nsis
       arch:

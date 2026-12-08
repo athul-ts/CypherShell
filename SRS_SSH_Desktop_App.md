@@ -2,10 +2,14 @@
 
 ## CypherShell — Secure SSH Desktop Client
 
-**Version:** 3.7
+**Version:** 3.8
 **Author:** Athul T S
-**Date:** 2026-11-22
+**Date:** 2026-12-08
 **Status:** Living Document — v1.0 Feature Complete, v1.1 Backlog Active (BL-10 … BL-16 implemented 2026-11-10; BL-17 … BL-28 implemented 2026-11-11)
+
+> **Changelog from v3.7:**
+>
+> - BL-48 (2026-12-08): the Windows executable carries the CypherShell icon and version information. Since the initial scaffold, `signAndEditExecutable: false` skipped resource editing, so the installed 1.2.0 showed the Electron icon on the taskbar, shortcuts and in Explorer, and Task Manager called it "Electron". Windows builds stay unsigned; `build.yml` now checks the packaged executable
 
 > **Changelog from v3.6:**
 >
@@ -952,6 +956,7 @@ Installers are produced for all three target platforms:
 - Auto-update metadata (`latest.yml`, `latest-linux.yml`, `latest-mac.yml`) and blockmaps are published alongside the installers, so the in-app `electron-updater` feed resolves.
 - Installer filenames identify their platform and architecture (`CypherShell-<version>-<platform>-<arch>[-setup].<ext>`, platform ∈ `windows` | `macos` | `linux`), so a Release's flat asset list is unambiguous. The `latest*.yml` and `.blockmap` filenames are exempt — `electron-updater` resolves those by exact name, so they must not be renamed.
 - The macOS `.zip` target is required — `electron-updater` cannot install from a `.dmg`.
+- The Windows executable carries the CypherShell icon and version information (product name, version, copyright), which Windows shows on the taskbar, the shortcuts, in Explorer and in Task Manager. Windows builds are not code-signed, but their resources are still edited; the build checks the packaged executable ✅ (BL-48).
 - While macOS builds are unsigned, the in-app updater on macOS only announces a new version and links to the GitHub Releases page: Squirrel.Mac refuses to install an unsigned update ✅ (BL-24 — unit-tested; not verified on a Mac).
 - A Release tag is derived from `version` in the root `package.json`; re-running the pipeline without a version bump must warn rather than silently overwrite an existing Release.
 - **v1 ships macOS builds unsigned and not notarized.** Gatekeeper blocks the first launch; users clear it via **System Settings → Privacy & Security → Security → Open Anyway**, or `xattr -dr com.apple.quarantine` (see §15 Known Risks). The Control-click → **Open** override was removed in macOS 15 Sequoia and must not be documented. Signing and notarization remain a later, secrets-only change.
@@ -2567,6 +2572,29 @@ Specified 2026-11-22, after GitHub CodeQL (js/path-injection) reported five high
 - [x] Retry reuses the grant; a grant that is no longer valid hides Retry and asks to pick the file again
 - [x] An e2e test covers the real main ↔ backend round trip
 
+### ~~BL-48 — Windows Executable Icon and Version Information~~ ✅ Implemented
+
+**Requirements:** NFR-07
+**Priority:** High
+**Status:** ✅ Implemented 2026-12-08 — regression tests: tests/backend/winExecutable.test.ts; packaged Windows app checked locally (check, icon, fuses, start-up). The `build.yml` step first runs on the next pull request to `main`
+
+Reported 2026-12-08 on the installed 1.2.0: the taskbar shows the Electron icon, not the CypherShell icon.
+
+**Problem:** `electron-builder.yml` sets `win.signAndEditExecutable: false` (since the initial scaffold). With it, electron-builder skips code signing and resource editing both, so `CypherShell.exe` keeps Electron's icon and version information: `ProductName` and `FileDescription` "Electron", `CompanyName` "GitHub, Inc.", version 45.4.1. Windows takes the icon of the Start-menu and desktop shortcuts, of pinned taskbar buttons and of the file in Explorer from the executable, so the window icon set in `BrowserWindow` is not enough; Task Manager names the process "Electron". Nothing checks the packaged executable, so the defect shipped in every Windows release.
+
+**Work:**
+
+- `electron-builder.yml`: replace `signAndEditExecutable: false` with `signExecutable: false`. Windows builds stay unsigned (there is no certificate), but electron-builder writes `build/icon.ico`, the product name, version and copyright into the executable (with `resedit`, no download). The ASAR integrity resource and the fuses are written before this step and are kept.
+- `scripts/check-win-exe.cjs <exe>` reads the packaged executable and fails unless its `ProductName` and `FileDescription` are the `productName` of `electron-builder.yml`, its `FileVersion` is the `version` of `package.json`, and the images of its main icon group are those of `build/icon.ico`.
+- `build.yml` runs the check on Windows after the fuse check, so `package.yml` (pull requests to `main`) and the Release check every Windows build.
+- Windows caches icons: a pinned taskbar button or shortcut may keep the old icon after the update until it is pinned again or the icon cache is refreshed.
+
+**Acceptance Criteria:**
+
+- [x] `tests/backend/winExecutable.test.ts`: the config keeps resource editing on; the check accepts an executable with the CypherShell icon and version information and rejects one with Electron's (as shipped in 1.2.0), a wrong version or a different icon
+- [x] A local `electron-builder --win --dir` build: the check passes, the executable shows the CypherShell icon, the fuse check passes and the app starts on a throwaway profile (2026-12-08; the same check fails on the installed 1.2.0 with Electron's name, version 45.4.1 and icon)
+- [ ] The `build.yml` step passes on Windows (to be confirmed by `package.yml` on the next pull request to `main`)
+
 ---
 
-_End of SRS Document — v3.7_
+_End of SRS Document — v3.8_

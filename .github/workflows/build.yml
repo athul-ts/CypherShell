@@ -116,6 +116,12 @@ jobs:
             mac) for app in dist/mac*/CypherShell.app; do node scripts/check-fuses.cjs "$app"; done ;;
           esac
 
+      # BL-48: the Windows executable must carry the CypherShell icon, name and version, not
+      # Electron's. tests/backend/winExecutable.test.ts keeps this path in step with electron-builder.yml.
+      - name: Check Windows executable
+        if: matrix.platform == 'win'
+        run: node scripts/check-win-exe.cjs dist/win-unpacked/CypherShell.exe
+
       # NFR-07 / BL-37: one `--mac` run must list both architectures in the feed.
       - name: Check macOS update feed
         if: matrix.platform == 'mac'
