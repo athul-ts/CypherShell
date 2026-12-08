@@ -2517,7 +2517,7 @@ Specified 2026-11-20. Phase 4 adds the missing capabilities (FR-11, FR-07.8, key
 - [x] The storage key and launch secret are not present in the backend's environment
 - [x] The packaged Windows app starts on a throwaway profile (checked 2026-11-22)
 - [x] macOS: the `Check Electron fuses` step of `build.yml` passes for both the x64 and the arm64 app (Release run for 1.2.0, 2026-11-23)
-- [ ] Linux: the same step passes. The 1.2.0 Release failed here because the step looked for `CypherShell`, while electron-builder names the Linux executable `cyphershell`. The path is fixed and pinned by `tests/backend/fuses.test.ts`; still to be confirmed by the next `package.yml` run
+- [x] Linux: the same step passes (`package.yml` on PR #50 and the 1.2.0 Release, 2026-12-08). The first 1.2.0 Release attempt failed here because the step looked for `CypherShell`, but electron-builder names the Linux executable `cyphershell`. `tests/backend/fuses.test.ts` now checks the path
 
 ### ~~BL-47 — Local Files by Grant~~ ✅ Implemented
 
