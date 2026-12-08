@@ -14,6 +14,7 @@ import sshpk from 'sshpk'
 import { utils } from 'ssh2'
 import { createApp, launch } from './helpers/createApp'
 import { startTestSshServer, type TestSshServer } from './helpers/sshServer'
+import { generateUsableEd25519 } from './helpers/sshKeys'
 import { trustTestServer } from './helpers/knownHosts'
 import { prisma } from '../../backend/src/config/db'
 import { CryptoService } from '../../backend/src/services/crypto.service'
@@ -177,7 +178,7 @@ describe('[FR-05.2][FR-05.4][BL-12] imported keys', () => {
   })
 
   it('[FR-05.4] an ED25519 PuTTY PPK is converted and authenticates', async () => {
-    const openssh = utils.generateKeyPairSync('ed25519').private
+    const openssh = generateUsableEd25519().private
     const ppk = sshpk.parsePrivateKey(openssh, 'auto').toString('putty')
     expect(utils.parseKey(ppk)).toBeInstanceOf(Error) // ssh2 alone cannot read it
     const res = await importKey(ppk)
@@ -186,7 +187,7 @@ describe('[FR-05.2][FR-05.4][BL-12] imported keys', () => {
   })
 
   it('[FR-05.6] an encrypted OpenSSH key keeps its passphrase and authenticates', async () => {
-    const encrypted = utils.generateKeyPairSync('ed25519', {
+    const encrypted = generateUsableEd25519({
       passphrase: 'imported-pass',
       cipher: 'aes256-ctr',
       rounds: 16
@@ -198,7 +199,7 @@ describe('[FR-05.2][FR-05.4][BL-12] imported keys', () => {
   })
 
   it('a wrong passphrase or garbage is a 400, not a 500', async () => {
-    const encrypted = utils.generateKeyPairSync('ed25519', {
+    const encrypted = generateUsableEd25519({
       passphrase: 'right',
       cipher: 'aes256-ctr',
       rounds: 16
